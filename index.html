@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHASE ATLANTIC - The Nocturnal Experience</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Plus+Jakarta+Sans:wght@200;400;800&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --accent: #a855f7;
+            --accent-low: rgba(168, 85, 247, 0.2);
+            --bg-dark: #050505;
+            --text-main: #ffffff;
+            --transition-long: 1.2s cubic-bezier(0.7, 0, 0.3, 1);
+            --transition-mid: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { 
+            box-sizing: border-box; 
+            cursor: none !important; 
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+            height: 100vh; width: 100vw;
+        }
+
+        /* --- SIMPLIFIED INSTANT CURSOR --- */
+        #cursor {
+            position: fixed;
+            width: 10px; height: 10px;
+            background: #fff;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            mix-blend-mode: difference;
+        }
+
+        /* --- VIDEO BACKGROUND --- */
+        .video-background {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -3;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .video-background iframe {
+            width: 100vw;
+            height: 56.25vw;
+            min-height: 100vh;
+            min-width: 177.77vh;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            filter: brightness(0.5) saturate(0.9) blur(0px); 
+        }
+
+        .overlay-darken {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, transparent 10%, rgba(0,0,0,0.85) 100%);
+            z-index: -2;
+        }
+
+        .noise-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://upload.wikimedia.org/wikipedia/commons/7/76/1k_Stop_Sign_Noise.png');
+            opacity: 0.04; pointer-events: none; z-index: -1;
+        }
+
+        /* --- NAVIGATION UI --- */
+        .top-nav {
+            position: fixed;
+            top: 40px;
+            left: 40px;
+            z-index: 1000;
+            display: flex;
+            gap: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: 0.5s;
+        }
+
+        .in-subscreen .top-nav, .minimized + .menu-grid ~ .top-nav {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .home-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 10px 20px;
+            font-family: 'Syncopate';
+            font-size: 0.6rem;
+            letter-spacing: 2px;
+            backdrop-filter: blur(10px);
+            transition: 0.3s;
+        }
+
+        .home-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .volume-control {
+            position: fixed; top: 40px; right: 40px;
+            z-index: 1000; display: flex; align-items: center; gap: 15px;
+            mix-blend-mode: difference;
+        }
+
+        #volume-slider {
+            -webkit-appearance: none; width: 80px; height: 2px;
+            background: rgba(255,255,255,0.2); outline: none;
+        }
+        #volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 10px; height: 10px;
+            background: white; border-radius: 50%;
+        }
+
+        /* --- HERO SECTION --- */
+        .container {
+            position: relative; width: 100%; height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .main-title-wrapper {
+            text-align: center;
+            transition: var(--transition-long);
+            z-index: 100;
+        }
+
+        .main-title-wrapper.minimized {
+            transform: translateY(-30vh) scale(0.6);
+        }
+
+        .main-logo {
+            font-family: 'Syncopate', sans-serif;
+            font-weight: 700;
+            font-size: clamp(3rem, 8vw, 7rem);
+            line-height: 0.9;
+            letter-spacing: -2px;
+            text-transform: uppercase;
+            margin: 0;
+            position: relative;
+        }
+
+        .main-logo span {
+            display: block;
+            background: linear-gradient(to bottom, #fff, #bbb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .subtitle {
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin-top: 10px;
+            opacity: 0.8;
+            letter-spacing: 5px;
+        }
+
+        .click-hint {
+            font-size: 0.7rem;
+            letter-spacing: 4px;
+            margin-top: 30px;
+            opacity: 0.5;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* --- OPTION MENU --- */
+        .menu-grid {
+            position: absolute;
+            top: 55%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: var(--transition-mid);
+            pointer-events: none;
+        }
+
+        .minimized + .menu-grid {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: all;
+        }
+
+        .in-subscreen .menu-grid { opacity: 0; pointer-events: none; }
+
+        .nav-card {
+            width: 280px; height: 380px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(15px);
+            position: relative;
+            overflow: hidden;
+            transition: var(--transition-mid);
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+            padding-bottom: 40px;
+        }
+
+        .nav-card:hover {
+            background: rgba(168, 85, 247, 0.2);
+            border-color: var(--accent);
+            transform: translateY(-10px);
+        }
+
+        .nav-card-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover; background-position: center;
+            opacity: 0.3; transition: 0.7s; z-index: -1;
+        }
+
+        .nav-card h3 {
+            font-family: 'Syncopate'; font-size: 0.8rem; letter-spacing: 4px;
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -40%);
+            width: 95%; max-width: 1200px;
+            height: 75vh;
+            opacity: 0; pointer-events: none;
+            transition: var(--transition-mid);
+            overflow-y: auto;
+            scrollbar-width: none;
+            z-index: 500;
+        }
+
+        .screen::-webkit-scrollbar { display: none; }
+        .screen.active { opacity: 1; pointer-events: all; transform: translate(-50%, -45%); }
+
+        /* --- ALBUM STYLING --- */
+        .album-flex {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 40px;
+            padding: 50px 0;
+        }
+
+        .album-item {
+            aspect-ratio: 1;
+            position: relative;
+            background: #111;
+            overflow: hidden;
+            transition: 0.5s;
+        }
+
+        .album-item img {
+            width: 100%; height: 100%; object-fit: cover;
+            filter: grayscale(0.5); transition: 0.5s;
+        }
+
+        .album-item:hover img { filter: grayscale(0); transform: scale(1.05); }
+
+        .album-info-overlay {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            padding: 20px;
+            background: linear-gradient(to top, black, transparent);
+            opacity: 0; transition: 0.3s;
+        }
+
+        .album-item:hover .album-info-overlay { opacity: 1; }
+
+        /* --- MEMBER STYLING --- */
+        .member-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .member-card {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            overflow: hidden;
+            height: 500px;
+            transition: 0.5s;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 30px;
+        }
+
+        .member-photo {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-size: cover;
+            background-position: center;
+            z-index: -1;
+            filter: grayscale(1) brightness(0.7);
+            transition: 0.7s;
+        }
+
+        .member-card:hover .member-photo {
+            filter: grayscale(0) brightness(1);
+            transform: scale(1.05);
+        }
+
+        .member-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; width: 100%; height: 50%;
+            background: linear-gradient(to top, black, transparent);
+            z-index: 0;
+        }
+
+        .member-info {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* --- CONTENT BOXES --- */
+        .content-box {
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 80px;
+            text-align: center;
+        }
+
+        .lyric-line {
+            font-size: 1.8rem;
+            line-height: 1.8;
+            margin: 10px 0;
+            color: #eee;
+            transition: 0.4s;
+        }
+
+        .lyric-line:hover { color: var(--accent); text-shadow: 0 0 20px var(--accent); }
+
+        .back-btn {
+            position: sticky; top: 0; left: 0;
+            background: rgba(0,0,0,0.6); border: none; color: white;
+            font-family: 'Syncopate'; font-size: 0.7rem;
+            letter-spacing: 3px; padding: 20px; opacity: 1;
+            transition: 0.3s; z-index: 10;
+        }
+        .back-btn:hover { color: var(--accent); background: rgba(0,0,0,0.8); }
+
+        @media (max-width: 900px) {
+            .member-grid { grid-template-columns: 1fr; }
+            .member-card { height: 400px; }
+            .menu-grid { grid-template-columns: 1fr; top: 30%; height: 60vh; overflow-y: auto; }
+            .nav-card { width: 100%; height: 120px; }
+            .main-logo { font-size: 3rem; }
+        }
+    </style>
+</head>
+<body id="main-body">
+
+    <div id="yt-player-container"><div id="player"></div></div>
+
+    <div class="video-background">
+        <iframe src="https://www.youtube.com/embed/tLrG7HVIrGg?autoplay=1&mute=1&controls=0&loop=1&playlist=tLrG7HVIrGg&rel=0&showinfo=0&modestbranding=1" frameborder="0" allow="autoplay; encrypted-media"></iframe>
+    </div>
+    <div class="overlay-darken"></div>
+    <div class="noise-overlay"></div>
+
+    <div id="cursor"></div>
+
+    <div class="top-nav">
+        <button class="home-btn" onclick="resetToHome()">← BACK TO MENU</button>
+    </div>
+
+    <div class="volume-control">
+        <span style="font-family:'Syncopate'; font-size:0.5rem; letter-spacing:2px;">AUDIO</span>
+        <input type="range" id="volume-slider" min="0" max="100" value="0">
+    </div>
+
+    <div class="container">
+        <div id="main-title" class="main-title-wrapper" onclick="handleLogoClick()">
+            <h1 class="main-logo">
+                <span>Chase</span>
+                <span>Atlantic</span>
+            </h1>
+            <div class="subtitle">Deep Experience</div>
+            <div id="hint-text" class="click-hint">CLICK TO EXPLORE</div>
+        </div>
+
+        <div class="menu-grid">
+            <div class="nav-card" onclick="openSection('screen-albums')">
+                <div class="nav-card-bg" style="background-image: url('https://i.scdn.co/image/ab67616d0000b273d8eff9197b35ef5dc2a03070')"></div>
+                <h3>Discography</h3>
+            </div>
+            <div class="nav-card" onclick="openSection('screen-history')">
+                <div class="nav-card-bg" style="background-image: url('https://lide.uhk.cz/fim/student/fleglji1/images/young.jpeg')"></div>
+                <h3>The Story</h3>
+            </div>
+            <div class="nav-card" onclick="openSection('screen-members')">
+                <div class="nav-card-bg" style="background-image: url('https://spaces.rocksound.tv/uploads/2024/09/Chase-Atlantic-1200x800.jpg')"></div>
+                <h3>Members</h3>
+            </div>
+        </div>
+
+        <div id="screen-albums" class="screen">
+            <div class="album-flex" id="album-container"></div>
+        </div>
+
+        <div id="screen-tracks" class="screen">
+            <button class="back-btn" onclick="goTo('screen-albums')">← BACK TO ALBUMS</button>
+            <h2 id="selected-album-title" style="font-family:'Syncopate'; letter-spacing:10px; text-align:center; margin-top:50px;">ALBUM</h2>
+            <div id="track-container" style="margin-top:50px;"></div>
+        </div>
+
+        <div id="screen-lyrics" class="screen">
+            <button id="back-to-tracks-btn" class="back-btn">← BACK TO TRACKLIST</button>
+            <div class="content-box">
+                <h1 id="selected-track-title" style="font-family:'Syncopate'; font-size:2rem; color:var(--accent);">TITLE</h1>
+                <div id="lyrics-content" style="margin-top:40px;"></div>
+            </div>
+        </div>
+
+        <div id="screen-history" class="screen">
+            <div class="content-box" style="text-align:left;">
+                <h2 style="font-family:'Syncopate'; color:var(--accent);">EST. 2014 / AUSTRALIA</h2>
+                <p style="font-size:1.2rem; line-height:2; opacity:0.8;">
+                    Membentuk jalur unik mereka sendiri, Chase Atlantic telah mendefinisikan ulang batas antara alternative, R&B, dan pop gelap. Trio ini menciptakan musik yang atmosferik, mengandalkan produksi yang tebal dan emosi yang jujur.
+                </p>
+            </div>
+        </div>
+
+        <div id="screen-members" class="screen">
+            <div class="member-grid">
+                <div class="member-card">
+                    <div class="member-photo" style="background-image: url('https://res.cloudinary.com/veeps/image/upload/t_card_portrait/v1758905306/assets/jli3rhbshjscrm9mcxkw.jpg')"></div>
+                    <div class="member-info">
+                        <h3 style="font-family:'Syncopate'; font-size:1.2rem; margin:0;">MITCHEL CAVE</h3>
+                        <p style="font-size:0.7rem; color:var(--accent); letter-spacing:3px; margin-top:5px;">LEAD VOCALS / BASS</p>
+                    </div>
+                </div>
+                <div class="member-card">
+                    <div class="member-photo" style="background-image: url('https://preview.redd.it/christian-anthony-v0-ndizm27dxcae1.jpg?width=640&crop=smart&auto=webp&s=552e3a8414387c9fa785cb5650a609ee2d73baf4')"></div>
+                    <div class="member-info">
+                        <h3 style="font-family:'Syncopate'; font-size:1.2rem; margin:0;">CHRISTIAN ANTHONY</h3>
+                        <p style="font-size:0.7rem; color:var(--accent); letter-spacing:3px; margin-top:5px;">GUITAR / VOCALS</p>
+                    </div>
+                </div>
+                <div class="member-card">
+                    <div class="member-photo" style="background-image: url('https://files.shapes.inc/api/files/banner_c14584d0-6119-439b-ab04-1c7012b168e7.png')"></div>
+                    <div class="member-info">
+                        <h3 style="font-family:'Syncopate'; font-size:1.2rem; margin:0;">CLINTON CAVE</h3>
+                        <p style="font-size:0.7rem; color:var(--accent); letter-spacing:3px; margin-top:5px;">SAXOPHONE / PROD</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script>
+        const cursor = document.getElementById('cursor');
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+
+        const database = {
+            "BEAUTY IN DEATH": {
+                img: "https://i.scdn.co/image/ab67616d0000b273d8eff9197b35ef5dc2a03070",
+                tracks: {
+                    "PARANOID": { lyrics: "I'm paranoid, I'm paranoid\nI'm paranoid, I'm paranoid\nI'm looking over my shoulder" },
+                    "SLIDE": { lyrics: "Yeah, she just wanna slide\nShe just wanna ride with a winner" },
+                    "OUT THE ROOF": { lyrics: "I'm going out the roof\nGot the windows down" }
+                }
+            },
+            "PHASES": { 
+                img: "https://images.genius.com/4f46dc443f66077f693a2063d40b4fa7.300x300x1.png", 
+                tracks: { 
+                    "HEAVEN AND BACK": { lyrics: "She's high on the drugs\nShe's in heaven and back" }, 
+                    "STUCKINMYBRAIN": { lyrics: "I'm stuck in my brain\nAnd I'm not coming out" }
+                } 
+            },
+            "CHASE ATLANTIC": { 
+                img: "https://images.genius.com/27d0e8072410cc1f73c25e283505d6cc.1000x1000x1.jpg", 
+                tracks: { 
+                    "SWIM": { lyrics: "The water's getting deeper now\nAnd I'm not coming up for air" },
+                    "INTO IT": { lyrics: "I'm into it, I'm into it\nYou're the only one I want" }
+                } 
+            },
+            "NOSTALGIA": { 
+                img: "https://i.scdn.co/image/ab67616d00001e022b87612a35b00d1475a0d331", 
+                tracks: { 
+                    "FRIENDS": { lyrics: "Tell me that we're friends\nBut I know that we're more than that" },
+                    "MEDDLE ABOUT": { lyrics: "Don't meddle about\nI'm trying to find my way out" }
+                }
+            }
+        };
+
+        let player;
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', {
+                height: '1', width: '1', videoId: 'tLrG7HVIrGg', 
+                playerVars: { 'autoplay': 0, 'controls': 0, 'loop': 1, 'playlist': 'tLrG7HVIrGg' },
+                events: { 'onReady': (event) => event.target.setVolume(0) }
+            });
+        }
+
+        let musicStarted = false;
+        function handleLogoClick() {
+            const title = document.getElementById('main-title');
+            const hint = document.getElementById('hint-text');
+            if (!musicStarted && player) {
+                player.seekTo(153);
+                player.playVideo();
+                musicStarted = true;
+                let vol = 0;
+                let fade = setInterval(() => {
+                    if(vol < 30) { vol++; player.setVolume(vol); document.getElementById('volume-slider').value = vol; }
+                    else clearInterval(fade);
+                }, 100);
+            }
+            title.classList.add('minimized');
+            hint.style.display = 'none';
+        }
+
+        document.getElementById('volume-slider').oninput = (e) => {
+            if(player) player.setVolume(e.target.value);
+        };
+
+        function openSection(id) {
+            document.getElementById('main-body').classList.add('in-subscreen');
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            setTimeout(() => {
+                document.getElementById(id).classList.add('active');
+            }, 400);
+        }
+
+        function resetToHome() {
+            document.getElementById('main-body').classList.remove('in-subscreen');
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('main-title').classList.remove('minimized');
+            document.getElementById('hint-text').style.display = 'block';
+        }
+
+        function goTo(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        const albumGrid = document.getElementById('album-container');
+        Object.keys(database).forEach(key => {
+            const div = document.createElement('div');
+            div.className = 'album-item';
+            div.innerHTML = `<img src="${database[key].img}"><div class="album-info-overlay"><h4 style="font-family:'Syncopate'; font-size:0.7rem; margin:0;">${key}</h4></div>`;
+            div.onclick = () => showTracks(key);
+            albumGrid.appendChild(div);
+        });
+
+        function showTracks(albumName) {
+            const container = document.getElementById('track-container');
+            document.getElementById('selected-album-title').innerText = albumName;
+            container.innerHTML = '';
+            Object.keys(database[albumName].tracks).forEach(track => {
+                const item = document.createElement('div');
+                item.style = "padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; font-family:'Syncopate'; font-size:0.8rem; transition:0.3s";
+                item.innerHTML = `<span>${track}</span> <span style="float:right; color:var(--accent)">→</span>`;
+                item.onmouseenter = () => item.style.paddingLeft = "40px";
+                item.onmouseleave = () => item.style.paddingLeft = "20px";
+                item.onclick = () => showLyrics(albumName, track);
+                container.appendChild(item);
+            });
+            goTo('screen-tracks');
+        }
+
+        function showLyrics(album, track) {
+            const content = document.getElementById('lyrics-content');
+            document.getElementById('selected-track-title').innerText = track;
+            content.innerHTML = database[album].tracks[track].lyrics.split('\n').map(line => `<div class="lyric-line">${line}</div>`).join('');
+            document.getElementById('back-to-tracks-btn').onclick = () => showTracks(album);
+            goTo('screen-lyrics');
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            const body = document.getElementById('main-body');
+            const title = document.getElementById('main-title');
+            if(!body.classList.contains('in-subscreen') && !title.classList.contains('minimized')) {
+                const x = (window.innerWidth / 2 - e.pageX) / 60;
+                const y = (window.innerHeight / 2 - e.pageY) / 60;
+                title.style.transform = `translate(${x}px, ${y}px)`;
+            }
+        });
+    </script>
+</body>
+</html>
